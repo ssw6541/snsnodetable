@@ -51,9 +51,9 @@ git push -u origin main
 | `NEXT_PUBLIC_SUPABASE_URL` | Text | `https://<ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Text | `sb_publishable_…` |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret** | `sb_secret_…` |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | Text | `smtp.gmail.com` / `465` / `true` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | **Secret** (wrangler.toml 사용 시 Text 변수는 무시됨) | `smtp.gmail.com` / `465` / `true` |
 | `SMTP_USER` / `SMTP_PASS` | **Secret** | 발송 계정 / 앱 비밀번호 |
-| `MAIL_FROM` / `MAIL_TO` | Text | `Snsnodetable <발송계정>` / 운영자 수신 주소 |
+| `MAIL_FROM` / `MAIL_TO` | **Secret** | `Snsnodetable <발송계정>` / 운영자 수신 주소 |
 | `CLOUDFLARE_DEPLOY_HOOK_URL` | **Secret** | 4번에서 생성 |
 
 Pages에서는 같은 변수가 빌드와 Functions 양쪽에 적용됩니다. `NEXT_PUBLIC_*`만 브라우저 번들에 포함됩니다.

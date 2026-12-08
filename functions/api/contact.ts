@@ -29,8 +29,18 @@ function memoryLimited(ipHash: string): boolean {
   return false;
 }
 
-function smtpConfigured(env: Env) {
-  return Boolean(env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASS && env.MAIL_TO);
+const REQUIRED_SMTP = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "MAIL_TO"] as const;
+
+/** Names of required SMTP vars that are missing/blank. Never returns values. */
+function missingSmtpVars(env: Env): string[] {
+  return REQUIRED_SMTP.filter((k) => !(env[k] ?? "").trim());
+}
+
+/** Classifies a Nodemailer error without exposing secrets. */
+function classifySmtpError(err: { code?: string; responseCode?: number }): "auth" | "connection" | "other" {
+  if (err.code === "EAUTH" || err.responseCode === 535 || err.responseCode === 534) return "auth";
+  if (["ECONNECTION", "ETIMEDOUT", "ESOCKET", "EDNS", "ECONNREFUSED", "ECONNRESET", "ETLS"].includes(err.code ?? "")) return "connection";
+  return "other";
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -65,7 +75,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const errors = validateContact(input, allowed);
   if (Object.keys(errors).length) return json({ ok: false, message: "입력값을 확인해 주세요.", errors }, 422);
 
-  if (!smtpConfigured(env)) {
+  const missing = missingSmtpVars(env);
+  if (missing.length) {
+    // presence only — values are never logged
+    console.error("contact: SMTP config missing", JSON.stringify({ missing, MAIL_FROM: Boolean(env.MAIL_FROM), SMTP_SECURE: Boolean(env.SMTP_SECURE) }));
     return json({ ok: false, message: "메일 발송 설정이 아직 완료되지 않아 문의를 전송할 수 없습니다. 잠시 후 다시 시도해 주세요." }, 503);
   }
 
@@ -102,8 +115,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return json({ ok: false, message: "짧은 시간에 너무 많은 문의가 접수되었습니다. 잠시 후 다시 시도해 주세요." }, 429, { "Retry-After": "600" });
   }
 
-  const port = Number(env.SMTP_PORT);
-  const secure = env.SMTP_SECURE ? env.SMTP_SECURE === "true" : port === 465;
+  const port = Number(env.SMTP_PORT!.trim());
+  const secure = env.SMTP_SECURE ? env.SMTP_SECURE.trim() === "true" : port === 465;
   const transporter = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port,
@@ -140,7 +153,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     });
   } catch (e) {
     const err = e as { code?: string; responseCode?: number; message?: string };
-    console.error("contact: sendMail failed", err.code, err.responseCode);
+    console.error("contact: sendMail failed", JSON.stringify({ kind: classifySmtpError(err), code: err.code, responseCode: err.responseCode }));
     if (db && inquiryId) {
       await db(`contact_inquiries?id=eq.${inquiryId}`, { method: "PATCH", body: JSON.stringify({ status: "failed", error: `${err.code ?? ""} ${err.responseCode ?? ""}`.trim().slice(0, 200) }) });
     }

@@ -37,7 +37,7 @@
 
 ## 3. 환경변수 등록
 
-- **Cloudflare**: Pages 프로젝트 → **Settings → Variables and Secrets → Production**에서 위 7개 값을 추가합니다. `SMTP_PASS`, `SMTP_USER`는 **Secret** 타입으로 등록합니다. 저장 후 재배포해야 적용됩니다.
+- **Cloudflare**: Pages 프로젝트 → **Settings → Variables and Secrets → Production**에서 위 7개 값을 추가합니다. 7개 모두 **Secret** 타입으로 등록합니다(이 프로젝트는 wrangler.toml을 쓰므로 대시보드의 Text 변수는 Functions에 전달되지 않습니다). 저장 후 재배포해야 적용됩니다.
 - **로컬**: 프로젝트 루트의 `.dev.vars`에 추가합니다(git에서 제외됨).
 - 선택: `SUPABASE_SERVICE_ROLE_KEY`를 함께 등록하면 문의가 `contact_inquiries`에 기록되고, IP 기반 요청 빈도 제한과 중복 방지가 DB 기준으로 동작합니다. 등록하지 않으면 isolate 메모리 기준으로 동작합니다.
 
