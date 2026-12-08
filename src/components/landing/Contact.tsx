@@ -4,7 +4,7 @@ import ContactForm from "./ContactForm";
 
 export default function Contact({ c, email }: { c: ContactContent; email: string | null }) {
   return (
-    <section id="contact" className="relative overflow-hidden bg-ink py-24 text-white sm:py-32">
+    <section id="contact" className="relative overflow-hidden bg-deep py-24 text-white sm:py-32">
       <div className="absolute inset-0 grid-bg [mask-image:radial-gradient(ellipse_at_20%_30%,black_20%,transparent_70%)]" aria-hidden="true" />
       <div className="container-x relative grid gap-12 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
         <div>
@@ -26,7 +26,7 @@ export default function Contact({ c, email }: { c: ContactContent; email: string
             </div>
           </dl>
         </div>
-        <div className="relative rounded-sm border border-white/10 shadow-[0_40px_100px_-40px_rgba(50,230,226,0.35)]" data-reveal="right">
+        <div className="relative bubble overflow-hidden border border-white/10 shadow-[0_40px_100px_-40px_rgba(50,230,226,0.35)]" data-reveal="right">
           <ContactForm services={c.serviceOptions} privacyNotice={c.privacyNotice} />
         </div>
       </div>

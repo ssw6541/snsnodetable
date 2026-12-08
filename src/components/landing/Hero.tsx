@@ -35,7 +35,7 @@ function HeroGraph({ imageUrl, imageAlt }: { imageUrl?: string | null; imageAlt?
       <div className="absolute left-1/2 top-1/2 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-white/10" aria-hidden="true" />
 
       {/* center: the independent website */}
-      <div className="absolute left-1/2 top-1/2 w-[46%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-md border border-white/15 bg-ink-2 shadow-[0_30px_80px_-20px_rgba(50,230,226,0.35)]">
+      <div className="absolute left-1/2 top-1/2 w-[46%] -translate-x-1/2 -translate-y-1/2 overflow-hidden bubble border border-white/15 bg-ink-2 shadow-[0_30px_80px_-20px_rgba(50,230,226,0.35)]">
         <div className="flex items-center gap-1.5 border-b border-white/10 px-2.5 py-2">
           <span className="h-1.5 w-1.5 rounded-full bg-coral" />
           <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
@@ -62,7 +62,7 @@ function HeroGraph({ imageUrl, imageAlt }: { imageUrl?: string | null; imageAlt?
           className="absolute -translate-x-1/2 -translate-y-1/2"
           style={{ left: `${n.x}%`, top: `${n.y}%` }}
         >
-          <div className="flex items-center gap-2 rounded-sm border border-white/15 bg-ink/90 px-2.5 py-1.5 text-white backdrop-blur-sm animate-float" style={{ animationDelay: `${i * 0.6}s` }}>
+          <div className="flex items-center gap-2 bubble-sm border border-white/15 bg-ink/90 px-2.5 py-1.5 text-white backdrop-blur-sm animate-float" style={{ animationDelay: `${i * 0.6}s` }}>
             <PlatformGlyph name={n.name} className="h-4 w-4 text-teal" />
             <span className="whitespace-nowrap text-[11px] font-medium sm:text-[12px]">{n.name}</span>
           </div>
@@ -74,14 +74,15 @@ function HeroGraph({ imageUrl, imageAlt }: { imageUrl?: string | null; imageAlt?
 
 export default function Hero({ c }: { c: HeroContent }) {
   return (
-    <section id="top" className="relative overflow-hidden bg-ink text-white">
+    <section id="top" className="relative overflow-hidden bg-deep text-white">
+      <div className="absolute inset-0 glow-teal" aria-hidden="true" />
       <div className="absolute inset-0 grid-bg [mask-image:radial-gradient(ellipse_at_70%_40%,black_30%,transparent_75%)]" aria-hidden="true" />
-      <div className="container-x relative grid items-center gap-12 pb-20 pt-32 md:pt-40 lg:grid-cols-[1.05fr_1fr] lg:gap-8 lg:pb-28">
+      <div className="container-x relative grid items-center gap-12 pb-20 pt-32 md:pt-40 lg:grid-cols-[1.05fr_1fr] lg:gap-8 lg:pb-32">
         <div>
           {/* The eyebrow is part of the H1 so the main keyword (소셜 매시업) lives in the H1 text */}
           <h1>
-            <span className="eyebrow block text-teal hero-in" style={{ ["--i" as string]: 0 }}>
-              <span className="mr-2 inline-block h-2 w-2 bg-teal align-middle" />
+            <span className="bubble-sm inline-flex items-center gap-2 border border-teal/50 bg-teal/10 px-3.5 py-1.5 text-[13px] font-semibold tracking-[-0.01em] text-teal hero-in" style={{ ["--i" as string]: 0 }}>
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-teal animate-pulse-soft" />
               {c.eyebrow}
             </span>
             <span className="mt-6 block text-[40px] font-bold leading-[1.12] tracking-[-0.035em] sm:text-[56px] lg:text-[68px] hero-in" style={{ ["--i" as string]: 1 }}>
@@ -104,18 +105,6 @@ export default function Hero({ c }: { c: HeroContent }) {
         </div>
         <div className="hero-in" style={{ ["--i" as string]: 2 }}>
           <HeroGraph imageUrl={c.imageUrl} imageAlt={c.imageAlt} />
-        </div>
-      </div>
-
-      {/* platform strip (Netlify-style logo band) */}
-      <div className="relative border-t border-white/10">
-        <div className="container-x flex flex-wrap items-center gap-x-8 gap-y-3 py-6 text-white/50">
-          <span className="eyebrow text-white/40">Connects with</span>
-          {["Instagram", "Threads", "YouTube", "X", "네이버 블로그", "Facebook", "TikTok", "GitHub"].map((p) => (
-            <span key={p} className="inline-flex items-center gap-2 text-[14px] transition-colors hover:text-white">
-              <PlatformGlyph name={p} className="h-4 w-4" /> {p}
-            </span>
-          ))}
         </div>
       </div>
     </section>

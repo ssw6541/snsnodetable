@@ -8,15 +8,6 @@ export default function Footer({ s, links }: { s: SiteSettings; links: SocialLin
   const year = new Date().getFullYear();
   return (
     <footer className="border-t border-white/10 bg-ink text-white/70">
-      {/* closing CTA band */}
-      <div className="border-b border-white/10">
-        <div className="container-x flex flex-col items-start justify-between gap-6 py-14 md:flex-row md:items-center">
-          <p className="text-[26px] font-bold tracking-[-0.03em] text-white sm:text-[32px]">
-            채널은 그대로, <span className="text-teal">브랜드의 집</span>을 지으세요.
-          </p>
-          <a href="#contact" className="btn-primary">프로젝트 문의하기</a>
-        </div>
-      </div>
 
       <div className="container-x grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>

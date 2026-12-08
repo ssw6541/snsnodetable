@@ -12,6 +12,9 @@ import Faq from "@/components/landing/Faq";
 import Contact from "@/components/landing/Contact";
 import Footer from "@/components/landing/Footer";
 import RevealObserver from "@/components/landing/Reveal";
+import StatsBand from "@/components/landing/StatsBand";
+import ScrollTop from "@/components/landing/ScrollTop";
+import ClosingCta from "@/components/landing/ClosingCta";
 
 export default async function Home() {
   const data = await getSiteContent();
@@ -77,6 +80,11 @@ export default async function Home() {
       <Header brand={s.brand_name} logoUrl={s.logo_url} />
       <main id="main">
         <Hero c={sec.hero.content} />
+        <StatsBand
+          serviceCount={data.services.length}
+          platforms={sec.social.content.platforms}
+          stepCount={sec.workflow.is_published ? sec.workflow.content.items.length : 0}
+        />
         {sec.about.is_published && <About c={sec.about.content} />}
         <Services services={data.services} />
         {sec.social.is_published && <SocialIntegration c={sec.social.content} />}
@@ -84,10 +92,12 @@ export default async function Home() {
         {sec.benefits.is_published && <Benefits c={sec.benefits.content} />}
         {sec.workflow.is_published && <Workflow c={sec.workflow.content} />}
         {sec.faq.is_published && <Faq c={sec.faq.content} />}
+        <ClosingCta />
         <Contact c={sec.contact.content} email={s.contact_email} />
       </main>
       <Footer s={s} links={data.socialLinks} />
       <RevealObserver />
+      <ScrollTop />
     </>
   );
 }

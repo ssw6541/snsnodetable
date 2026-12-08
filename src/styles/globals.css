@@ -1,19 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0b1a20;
-  --color-ink-2: #10252e;
-  --color-ink-3: #183641;
+  /* Palette after Netlify's rebrand tokens: deep teal / teal / sky / warm gray */
+  --color-ink: #0d1818;
+  --color-ink-2: #0c2a2a;
+  --color-ink-3: #14403f;
   --color-teal: #32e6e2;
-  --color-teal-deep: #04a8a5;
-  --color-teal-ink: #00605e;
+  --color-teal-soft: #8efbf7;
+  --color-teal-deep: #05bdba;
+  --color-teal-ink: #016968;
+  --color-mint: #defffe;
+  --color-sky: #01d4e5;
+  --color-sky-tint: #e8fbfd;
   --color-paper: #ffffff;
-  --color-paper-2: #f4f7f8;
-  --color-paper-3: #e9eef0;
-  --color-text: #141a1d;
-  --color-muted: #55626a;
-  --color-line: #d9e1e4;
-  --color-coral: #ff6b5b;
+  --color-paper-2: #f7f6f4;
+  --color-paper-3: #f0eeea;
+  --color-text: #282622;
+  --color-muted: #6a665e;
+  --color-line: #e2dfd9;
+  --color-coral: #fe4e5c;
+  --color-violet: #9b80ed;
 
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
@@ -48,11 +54,11 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 76px;
+    scroll-padding-top: 72px;
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-paper text-text font-sans antialiased;
+    @apply bg-paper-2 text-text font-sans antialiased;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
@@ -68,6 +74,13 @@
 
 @utility container-x {
   @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8;
+}
+/* Speech-bubble corner motif: square top-left, soft elsewhere */
+@utility bubble {
+  border-radius: 2px 18px 18px 18px;
+}
+@utility bubble-sm {
+  border-radius: 2px 10px 10px 10px;
 }
 @utility eyebrow {
   @apply font-mono text-[12px] font-medium uppercase tracking-[0.14em];
@@ -85,16 +98,16 @@
   background-size: 56px 56px;
 }
 @utility btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 bg-teal text-ink hover:bg-white;
+  @apply inline-flex items-center justify-center gap-2 bubble-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 bg-teal text-ink hover:bg-teal-soft;
 }
 @utility btn-primary-dark {
-  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 bg-ink text-white hover:bg-teal-ink;
+  @apply inline-flex items-center justify-center gap-2 bubble-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 bg-ink text-white hover:bg-teal-ink;
 }
 @utility btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 border border-white/25 text-white hover:border-teal hover:text-teal;
+  @apply inline-flex items-center justify-center gap-2 bubble-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 border border-white/25 text-white hover:border-teal hover:text-teal;
 }
 @utility btn-outline {
-  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 border border-ink/20 text-ink hover:border-ink hover:bg-ink hover:text-white;
+  @apply inline-flex items-center justify-center gap-2 bubble-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 border border-ink/20 text-ink hover:border-ink hover:bg-ink hover:text-white;
 }
 @utility link-underline {
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
@@ -137,15 +150,27 @@ html.js [data-reveal].is-visible {
   opacity: 1;
   transform: none;
 }
-/* image reveal: a curtain wipes away */
+/* image reveal: a teal curtain wipes away.
+   The element itself is never clipped — a clip-path on the observed element
+   makes IntersectionObserver see zero area, so it would never reveal. */
 html.js [data-reveal="image"] {
+  position: relative;
   opacity: 1;
   transform: none;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 1s cubic-bezier(0.7, 0, 0.2, 1);
 }
-html.js [data-reveal="image"].is-visible {
-  clip-path: inset(0 0 0 0);
+html.js [data-reveal="image"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--color-teal);
+  transform-origin: right center;
+  transition: transform 1s cubic-bezier(0.7, 0, 0.2, 1);
+}
+html.js [data-reveal="image"].is-visible::after {
+  transform: scaleX(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -158,6 +183,18 @@ html.js [data-reveal="image"].is-visible {
   html.js [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
-    clip-path: none !important;
   }
+  html.js [data-reveal="image"]::after {
+    display: none;
+  }
+}
+
+/* Netlify "switchback" deep-teal surface */
+@utility bg-deep {
+  background-color: var(--color-ink);
+  background-image: linear-gradient(160deg, #0d1818 0%, #0c2a2a 100%);
+}
+/* soft teal glow used once per dark band (closing CTA / hero) */
+@utility glow-teal {
+  background-image: radial-gradient(60% 80% at 50% 0%, rgba(50, 230, 226, 0.22), transparent 70%);
 }

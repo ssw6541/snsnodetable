@@ -27,28 +27,28 @@ export default function SocialIntegration({ c }: { c: SocialContent }) {
   };
 
   return (
-    <section id="social" className="relative overflow-hidden bg-ink py-24 text-white sm:py-32">
+    <section id="social" className="relative overflow-hidden bg-deep py-24 text-white sm:py-32">
       <div className="absolute inset-0 grid-bg" aria-hidden="true" />
       <div className="container-x relative">
         <SectionHeader dark index="03" eyebrow={c.eyebrow} heading={c.heading} description={c.description} />
 
         <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
           {/* platform list */}
-          <ul className="grid grid-cols-2 gap-px overflow-hidden border border-white/10 bg-white/10" role="list">
+          <ul className="flex flex-wrap gap-3" role="list">
             {c.platforms.map((p, i) => (
-              <li key={p} className="bg-ink">
+              <li key={p}>
                 <button
                   type="button"
                   onMouseEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onClick={() => setActive(i)}
                   aria-pressed={active === i}
-                  className={`flex w-full items-center gap-3 px-4 py-4 text-left transition-colors duration-200 sm:px-5 ${
-                    active === i ? "bg-teal text-ink" : "text-white/80 hover:bg-ink-3"
+                  className={`bubble flex items-center gap-2.5 border px-5 py-3.5 text-left transition-[background-color,color,border-color,transform] duration-200 ${
+                    active === i ? "-translate-y-0.5 border-teal bg-teal text-ink" : "border-white/15 bg-white/5 text-white/85 hover:border-teal/60 hover:bg-white/10"
                   }`}
                 >
                   <PlatformGlyph name={p} className="h-5 w-5 shrink-0" />
-                  <span className="text-[15px] font-semibold">{p}</span>
+                  <span className="text-[15px] font-semibold"><span className="mr-0.5 opacity-60">#</span>{p}</span>
                 </button>
               </li>
             ))}
@@ -84,7 +84,7 @@ export default function SocialIntegration({ c }: { c: SocialContent }) {
                     tabIndex={-1}
                     aria-hidden="true"
                     onMouseEnter={() => setActive(i)}
-                    className={`absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-sm border transition-all duration-300 ${
+                    className={`absolute grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center bubble-sm border transition-all duration-300 ${
                       on ? "scale-110 border-teal bg-teal text-ink" : "border-white/15 bg-ink-2 text-white/70"
                     }`}
                     style={{ left: `${x}%`, top: `${y}%` }}
@@ -93,7 +93,7 @@ export default function SocialIntegration({ c }: { c: SocialContent }) {
                   </button>
                 );
               })}
-              <div className="absolute left-1/2 top-1/2 grid h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-md border border-teal/50 bg-ink-2 text-center">
+              <div className="absolute left-1/2 top-1/2 grid h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center bubble border border-teal/50 bg-ink-2 text-center">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-teal">your site</p>
                   <p className="mt-1 text-[13px] font-bold">독립 웹사이트</p>

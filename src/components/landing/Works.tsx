@@ -21,7 +21,7 @@ function ProjectCta({ p }: { p: PortfolioProject }) {
   const href = safeHref(p.service_url);
   if (!href) {
     return (
-      <span className="inline-flex items-center gap-2 rounded-sm border border-dashed border-line px-4 py-2.5 text-[14px] font-semibold text-muted">
+      <span className="inline-flex items-center gap-2 bubble-sm border border-dashed border-line px-4 py-2.5 text-[14px] font-semibold text-muted">
         <span className="h-2 w-2 rounded-full bg-coral" /> 배포 준비 중
       </span>
     );
@@ -37,16 +37,16 @@ export default function Works({ projects }: { projects: PortfolioProject[] }) {
   const featured = projects.filter((p) => p.is_featured);
   const others = projects.filter((p) => !p.is_featured);
   return (
-    <section id="works" className="bg-paper py-24 sm:py-32">
+    <section id="works" className="bg-paper-2 py-24 sm:py-32">
       <div className="container-x">
-        <SectionHeader index="04" eyebrow="Featured Works" heading="실제로 만든 소셜 매시업" description="Snsnodetable이 직접 기획하고 개발한 프로젝트입니다." />
+        <SectionHeader align="center" index="04" eyebrow="Featured Works" heading="실제로 만든 소셜 매시업" description="Snsnodetable이 직접 기획하고 개발한 프로젝트입니다." />
 
         {projects.length === 0 && <p className="mt-12 text-muted">등록된 제작 사례가 곧 공개됩니다.</p>}
 
         <div className="mt-14 space-y-16">
           {featured.map((p, idx) => (
             <article key={p.id} className="group grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
-              <div className={`aspect-[16/10] overflow-hidden rounded-sm border border-line ${idx % 2 ? "lg:order-2" : ""}`} data-reveal="image">
+              <div className={`aspect-[16/10] overflow-hidden bubble border border-line ${idx % 2 ? "lg:order-2" : ""}`} data-reveal="image">
                 <Cover p={p} />
               </div>
               <div className="flex flex-col justify-center">
@@ -75,7 +75,7 @@ export default function Works({ projects }: { projects: PortfolioProject[] }) {
           <ul className="mt-20 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {others.map((p, i) => (
               <li key={p.id} className="group" data-reveal style={{ ["--i" as string]: i % 3 }}>
-                <div className="aspect-[16/10] overflow-hidden rounded-sm border border-line"><Cover p={p} /></div>
+                <div className="aspect-[16/10] overflow-hidden bubble border border-line"><Cover p={p} /></div>
                 <p className="eyebrow mt-5 text-teal-ink">{p.category}</p>
                 <h3 className="mt-2 text-[22px] font-bold text-ink">{p.title}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-muted">{p.summary}</p>
