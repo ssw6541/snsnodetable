@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b1a20;
+  --color-ink-2: #10252e;
+  --color-ink-3: #183641;
+  --color-teal: #32e6e2;
+  --color-teal-deep: #04a8a5;
+  --color-teal-ink: #00605e;
+  --color-paper: #ffffff;
+  --color-paper-2: #f4f7f8;
+  --color-paper-3: #e9eef0;
+  --color-text: #141a1d;
+  --color-muted: #55626a;
+  --color-line: #d9e1e4;
+  --color-coral: #ff6b5b;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  --animate-dash: dash 1.6s linear infinite;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes dash {
+    to { stroke-dashoffset: -24; }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 0.35; transform: scale(1); }
+    50% { opacity: 0.9; transform: scale(1.08); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 76px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper text-text font-sans antialiased;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  ::selection {
+    background: var(--color-teal);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-teal-deep);
+    outline-offset: 3px;
+  }
+}
+
+@utility container-x {
+  @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8;
+}
+@utility eyebrow {
+  @apply font-mono text-[12px] font-medium uppercase tracking-[0.14em];
+}
+/* Blueprint grid used on dark sections */
+@utility grid-bg {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: -1px -1px;
+}
+@utility grid-bg-light {
+  background-image: linear-gradient(rgba(11, 26, 32, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 26, 32, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 bg-teal text-ink hover:bg-white;
+}
+@utility btn-primary-dark {
+  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 bg-ink text-white hover:bg-teal-ink;
+}
+@utility btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 border border-white/25 text-white hover:border-teal hover:text-teal;
+}
+@utility btn-outline {
+  @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold select-none transition-[background-color,color,border-color] duration-200 border border-ink/20 text-ink hover:border-ink hover:bg-ink hover:text-white;
+}
+@utility link-underline {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.25s ease;
+  &:hover {
+    background-size: 100% 1px;
+  }
+}
+.arrow {
+  transition: transform 0.2s;
+}
+a:hover > .arrow,
+button:hover > .arrow {
+  transform: translateX(3px);
+}
+
+/* Above-the-fold hero: pure CSS entrance (no JS / IntersectionObserver), so LCP is not delayed */
+.hero-in {
+  animation: hero-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Scroll reveal ───────────────────────────────────────────────────────────
+   Content is hidden ONLY when JS is running (html.js), so crawlers and no-JS
+   visitors always see everything. */
+html.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+html.js [data-reveal="left"] { transform: translateX(-32px); }
+html.js [data-reveal="right"] { transform: translateX(32px); }
+html.js [data-reveal="fade"] { transform: none; }
+html.js [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+/* image reveal: a curtain wipes away */
+html.js [data-reveal="image"] {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1s cubic-bezier(0.7, 0, 0.2, 1);
+}
+html.js [data-reveal="image"].is-visible {
+  clip-path: inset(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  html.js [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}

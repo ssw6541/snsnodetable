@@ -1,0 +1,6 @@
+# Cloudflare Pages project configuration
+name = "snsnodetable"
+pages_build_output_dir = "out"
+compatibility_date = "2026-10-01"
+# Nodemailer needs node:net / node:tls / node:stream etc.
+compatibility_flags = ["nodejs_compat"]

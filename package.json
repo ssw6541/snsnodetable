@@ -1,0 +1,41 @@
+{
+  "name": "snsnodetable",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Snsnodetable — 소셜 매시업 전문 웹 제작 스튜디오 랜딩페이지",
+  "scripts": {
+    "dev": "node scripts/fetch-content.mjs && next dev",
+    "prebuild": "node scripts/fetch-content.mjs",
+    "build": "next build",
+    "typecheck": "tsc --noEmit && tsc -p functions/tsconfig.json",
+    "pages:dev": "wrangler pages dev out --port 8788",
+    "pages:deploy": "npm run build && wrangler pages deploy out --project-name snsnodetable",
+    "seed:generate": "node scripts/generate-seed.mts",
+    "admin:create": "node scripts/create-admin.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "test": "node --test tests/validation.test.mts",
+    "test:integration": "node --test --test-concurrency=1 tests/rls.test.mjs tests/api.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "^15.5.29",
+    "nodemailer": "^10.6.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.171.1"
+  }
+}
