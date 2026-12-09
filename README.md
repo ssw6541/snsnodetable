@@ -104,3 +104,15 @@ docs/                  설정·배포·관리자·SEO 가이드, 테스트 보�
 - [관리자 사용 가이드](docs/ADMIN_GUIDE.md)
 - [검색엔진 등록 가이드(Google·네이버)](docs/SEO_SETUP_GUIDE.md)
 - [테스트 보고서](docs/TEST_REPORT.md)
+
+## Security: required setup for new clones
+
+```bash
+git config core.hooksPath .githooks   # enable the pre-commit secret scan (once per clone)
+```
+
+- Put real credentials only in `.dev.vars` (local, git-ignored) and Cloudflare **Production Secrets**. Never put real values in `.env.example`.
+- The pre-commit hook blocks staged `.env*`, `.dev.vars` and build output, plus JWT, `sb_secret_`, Deploy Hook and secret-variable assignments. Do not use `--no-verify`.
+- Before deploying: `npm run check:secrets` (scans the static build for leaked secrets).
+- Recommended: GitHub → Settings → Code security → enable **Secret scanning** and **Push protection**.
+- Incident history: `SNS-SEC-01-REPORT.md`, `SNS-SEC-02-REPORT.md`, `SNS-SEC-03-FINAL.md`
