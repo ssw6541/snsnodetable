@@ -7,6 +7,8 @@
  * duplicate suppression, no auto-reply to the visitor (cannot be used as a spam relay).
  */
 import nodemailer from "nodemailer";
+import net from "node:net";
+import tls from "node:tls";
 import { normalizeContact, validateContact, escapeHtml } from "../../src/lib/validation/contact";
 import { json, sameOrigin, sha256, type Env } from "./_lib/env";
 import { rest } from "./_lib/supabase";
@@ -41,6 +43,30 @@ function classifySmtpError(err: { code?: string; responseCode?: number }): "auth
   if (err.code === "EAUTH" || err.responseCode === 535 || err.responseCode === 534) return "auth";
   if (["ECONNECTION", "ETIMEDOUT", "ESOCKET", "EDNS", "ECONNREFUSED", "ECONNRESET", "ETLS"].includes(err.code ?? "")) return "connection";
   return "other";
+}
+
+/**
+ * Opens the SMTP socket by hostname (Nodemailer `getSocket` option).
+ * By default Nodemailer resolves the host to an IP and connects to that IP; Cloudflare's
+ * production edge rejects TLS to an IP literal ("proxy request failed, cannot connect to
+ * the specified address") and the STARTTLS upgrade on such a socket drops. Connecting by
+ * hostname lets the runtime handle DNS and SNI. Certificate verification stays on (Node default).
+ * 465: implicit TLS socket (secured). 587: plain socket; Nodemailer then upgrades with STARTTLS
+ * (enforced by requireTLS).
+ */
+function cloudflareSocket(
+  opts: { host?: string; port?: number | string; secure?: boolean },
+  cb: (err: Error | null, socketOptions?: { connection: net.Socket; secured: boolean }) => void,
+): void {
+  try {
+    const host = String(opts.host);
+    const port = Number(opts.port);
+    const secured = Boolean(opts.secure);
+    const connection = secured ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
+    cb(null, { connection, secured });
+  } catch (e) {
+    cb(e as Error);
+  }
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -126,6 +152,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 15_000,
+    getSocket: cloudflareSocket,
   });
 
   const rows: [string, string][] = [

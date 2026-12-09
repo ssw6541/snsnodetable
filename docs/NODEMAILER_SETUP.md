@@ -16,6 +16,7 @@
 
 참고 사항:
 - Cloudflare Workers는 **25번 포트 발신이 차단**됩니다. 반드시 **465(SMTP_SECURE=true)** 또는 **587(SMTP_SECURE=false, STARTTLS 강제)**을 사용하세요.
+- **운영(Cloudflare 엣지) 연결 방식**: Nodemailer 기본 동작은 호스트를 IP로 미리 해석해 IP로 접속하는데, Cloudflare 운영 엣지는 IP 리터럴로의 TLS 접속을 거부합니다(`proxy request failed, cannot connect to the specified address`, 587은 STARTTLS 후 연결 종료). 그래서 `contact.ts`는 Nodemailer 공식 `getSocket` 옵션으로 **호스트명 기반 소켓**을 직접 엽니다. 인증서 검증은 그대로 켜져 있습니다. `allowInternalNetworkInterfaces`는 이 문제를 해결하지 못합니다(엣지 진단에서 확인). 운영 로그의 `Failed to resolve IPv4 addresses with current network` 경고는 polyfill된 `os.networkInterfaces` 때문에 생기며 발송에는 영향이 없습니다.
 - 로컬 workerd 로그에 `startTls called with unsupported expectedServerHostname option` 경고가 한 번 출력되지만 STARTTLS와 인증은 정상 진행됩니다. 465 포트를 쓰면 이 경고가 나오지 않습니다.
 - 로컬 workerd는 프로덕션과 같은 런타임이지만, 프로덕션 네트워크 정책까지 동일하다고 보장하지는 않습니다. 그래서 배포 후 실발송 확인이 필요합니다.
 
