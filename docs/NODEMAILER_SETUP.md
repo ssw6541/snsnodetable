@@ -16,7 +16,7 @@
 
 참고 사항:
 - Cloudflare Workers는 **25번 포트 발신이 차단**됩니다. 반드시 **465(SMTP_SECURE=true)** 또는 **587(SMTP_SECURE=false, STARTTLS 강제)**을 사용하세요.
-- **운영(Cloudflare 엣지) 연결 방식**: Nodemailer 기본 동작은 호스트를 IP로 미리 해석해 IP로 접속하는데, Cloudflare 운영 엣지는 IP 리터럴로의 TLS 접속을 거부합니다(`proxy request failed, cannot connect to the specified address`, 587은 STARTTLS 후 연결 종료). 그래서 `contact.ts`는 Nodemailer 공식 `getSocket` 옵션으로 **호스트명 기반 소켓**을 직접 엽니다. 인증서 검증은 그대로 켜져 있습니다. `allowInternalNetworkInterfaces`는 이 문제를 해결하지 못합니다(엣지 진단에서 확인). 운영 로그의 `Failed to resolve IPv4 addresses with current network` 경고는 polyfill된 `os.networkInterfaces` 때문에 생기며 발송에는 영향이 없습니다.
+- **운영(Cloudflare 엣지) 연결 방식**: 운영 엣지에서는 Nodemailer 기본 연결(IP 리터럴 TLS 거부)과 Node 호환 `tls.connect({ socket })` STARTTLS 전환(UPGRADE_TIMEOUT으로 정지)이 모두 실패합니다. 그래서 `functions/api/_lib/smtp-socket.ts`가 Nodemailer 공식 `getSocket` 옵션으로 Cloudflare 기본 TCP API(`cloudflare:sockets`)를 사용합니다. 465는 TLS(`secureTransport: on`)로, 587은 STARTTLS(Greeting/EHLO/STARTTLS 후 `startTls()`)로 연결합니다. 인증서 검증은 런타임이 수행하며 비활성화하지 않습니다. 이후 EHLO/AUTH/MAIL/RCPT/DATA는 Nodemailer가 그대로 처리합니다. 평문 포트(로컬 Mailpit)는 `node:net`을 사용합니다. 실패 시 로그에는 `build`, `code`, `command`, `timeoutType`, `responseCode`, 단계별 소요 시간만 기록되며 인증정보나 본문은 기록되지 않습니다.
 - 로컬 workerd 로그에 `startTls called with unsupported expectedServerHostname option` 경고가 한 번 출력되지만 STARTTLS와 인증은 정상 진행됩니다. 465 포트를 쓰면 이 경고가 나오지 않습니다.
 - 로컬 workerd는 프로덕션과 같은 런타임이지만, 프로덕션 네트워크 정책까지 동일하다고 보장하지는 않습니다. 그래서 배포 후 실발송 확인이 필요합니다.
 

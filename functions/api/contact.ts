@@ -7,11 +7,10 @@
  * duplicate suppression, no auto-reply to the visitor (cannot be used as a spam relay).
  */
 import nodemailer from "nodemailer";
-import net from "node:net";
-import tls from "node:tls";
 import { normalizeContact, validateContact, escapeHtml } from "../../src/lib/validation/contact";
 import { json, sameOrigin, sha256, type Env } from "./_lib/env";
 import { rest } from "./_lib/supabase";
+import { cloudflareSmtpSocket } from "./_lib/smtp-socket";
 
 const MAX_BODY = 20_000;
 const MIN_FILL_MS = 3_000;
@@ -45,17 +44,8 @@ function classifySmtpError(err: { code?: string; responseCode?: number }): "auth
   return "other";
 }
 
-/**
- * Opens the SMTP socket by hostname (Nodemailer `getSocket` option).
- * By default Nodemailer resolves the host to an IP and connects to that IP; Cloudflare's
- * production edge rejects TLS to an IP literal ("proxy request failed, cannot connect to
- * the specified address") and the STARTTLS upgrade on such a socket drops. Connecting by
- * hostname lets the runtime handle DNS and SNI. Certificate verification stays on (Node default).
- * 465: implicit TLS socket (secured). 587: plain socket; Nodemailer then upgrades with STARTTLS
- * (enforced by requireTLS).
- */
 /** Identifies the deployed contact.ts revision in logs (no secrets). */
-const BUILD_TAG = "contact-smtp-v3";
+const BUILD_TAG = "contact-smtp-v4";
 
 /**
  * Secret-free SMTP trace: stage names + elapsed ms only. Never stores hosts' credentials,
@@ -69,32 +59,6 @@ function traceLogger(tr: Trace) {
   const rec = (level: string) => (_meta: unknown, msg?: unknown) => mark(tr, `nm.${level}:${String(msg ?? "").replace(/%s/g, "_").slice(0, 60)}`);
   const logger = { trace: () => {}, debug: rec("d"), info: rec("i"), warn: rec("w"), error: rec("e"), fatal: rec("f"), child: () => logger };
   return logger;
-}
-
-function cloudflareSocket(tr: Trace) {
-  return (
-    opts: { host?: string; port?: number | string; secure?: boolean },
-    cb: (err: Error | null, socketOptions?: { connection: net.Socket; secured: boolean }) => void,
-  ): void => {
-    mark(tr, "getSocket");
-    try {
-      const host = String(opts.host);
-      const port = Number(opts.port);
-      const secured = Boolean(opts.secure);
-      const connection = secured ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
-      connection.once("lookup", () => mark(tr, "sock.lookup"));
-      connection.once("connect", () => mark(tr, "sock.tcpConnect"));
-      if (secured) connection.once("secureConnect", () => mark(tr, "sock.tlsSecure"));
-      connection.once("data", () => mark(tr, "sock.firstData"));
-      connection.once("error", (e: Error & { code?: string; syscall?: string }) => mark(tr, `sock.error:${e.code ?? ""}:${e.syscall ?? ""}`));
-      connection.once("close", () => mark(tr, "sock.close"));
-      mark(tr, `getSocket.cb:${port}:${secured ? "tls" : "plain"}`);
-      cb(null, { connection, secured });
-    } catch (e) {
-      mark(tr, "getSocket.throw");
-      cb(e as Error);
-    }
-  };
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -181,7 +145,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 15_000,
-    getSocket: cloudflareSocket(trace),
+    getSocket: cloudflareSmtpSocket((step) => mark(trace, step)), // see _lib/smtp-socket.ts
     logger: traceLogger(trace),
   });
 
