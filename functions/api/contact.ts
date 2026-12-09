@@ -54,19 +54,47 @@ function classifySmtpError(err: { code?: string; responseCode?: number }): "auth
  * 465: implicit TLS socket (secured). 587: plain socket; Nodemailer then upgrades with STARTTLS
  * (enforced by requireTLS).
  */
-function cloudflareSocket(
-  opts: { host?: string; port?: number | string; secure?: boolean },
-  cb: (err: Error | null, socketOptions?: { connection: net.Socket; secured: boolean }) => void,
-): void {
-  try {
-    const host = String(opts.host);
-    const port = Number(opts.port);
-    const secured = Boolean(opts.secure);
-    const connection = secured ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
-    cb(null, { connection, secured });
-  } catch (e) {
-    cb(e as Error);
-  }
+/** Identifies the deployed contact.ts revision in logs (no secrets). */
+const BUILD_TAG = "contact-smtp-v3";
+
+/**
+ * Secret-free SMTP trace: stage names + elapsed ms only. Never stores hosts' credentials,
+ * SMTP command arguments, message content or visitor data.
+ */
+type Trace = { t0: number; steps: string[] };
+const mark = (tr: Trace, step: string) => { if (tr.steps.length < 40) tr.steps.push(`${step}@${Date.now() - tr.t0}`); };
+
+/** Nodemailer logger that records only the static message template (arguments dropped). */
+function traceLogger(tr: Trace) {
+  const rec = (level: string) => (_meta: unknown, msg?: unknown) => mark(tr, `nm.${level}:${String(msg ?? "").replace(/%s/g, "_").slice(0, 60)}`);
+  const logger = { trace: () => {}, debug: rec("d"), info: rec("i"), warn: rec("w"), error: rec("e"), fatal: rec("f"), child: () => logger };
+  return logger;
+}
+
+function cloudflareSocket(tr: Trace) {
+  return (
+    opts: { host?: string; port?: number | string; secure?: boolean },
+    cb: (err: Error | null, socketOptions?: { connection: net.Socket; secured: boolean }) => void,
+  ): void => {
+    mark(tr, "getSocket");
+    try {
+      const host = String(opts.host);
+      const port = Number(opts.port);
+      const secured = Boolean(opts.secure);
+      const connection = secured ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
+      connection.once("lookup", () => mark(tr, "sock.lookup"));
+      connection.once("connect", () => mark(tr, "sock.tcpConnect"));
+      if (secured) connection.once("secureConnect", () => mark(tr, "sock.tlsSecure"));
+      connection.once("data", () => mark(tr, "sock.firstData"));
+      connection.once("error", (e: Error & { code?: string; syscall?: string }) => mark(tr, `sock.error:${e.code ?? ""}:${e.syscall ?? ""}`));
+      connection.once("close", () => mark(tr, "sock.close"));
+      mark(tr, `getSocket.cb:${port}:${secured ? "tls" : "plain"}`);
+      cb(null, { connection, secured });
+    } catch (e) {
+      mark(tr, "getSocket.throw");
+      cb(e as Error);
+    }
+  };
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -143,6 +171,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const port = Number(env.SMTP_PORT!.trim());
   const secure = env.SMTP_SECURE ? env.SMTP_SECURE.trim() === "true" : port === 465;
+  const trace: Trace = { t0: Date.now(), steps: [] };
   const transporter = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port,
@@ -152,7 +181,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 15_000,
-    getSocket: cloudflareSocket,
+    getSocket: cloudflareSocket(trace),
+    logger: traceLogger(trace),
   });
 
   const rows: [string, string][] = [
@@ -180,13 +210,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     });
   } catch (e) {
     const err = e as { code?: string; responseCode?: number; message?: string };
-    console.error("contact: sendMail failed", JSON.stringify({ kind: classifySmtpError(err), code: err.code, responseCode: err.responseCode }));
+    const x = err as typeof err & { command?: string; timeoutType?: string; syscall?: string };
+    console.error("contact: sendMail failed", JSON.stringify({ build: BUILD_TAG, kind: classifySmtpError(err), code: err.code, command: x.command, timeoutType: x.timeoutType, responseCode: err.responseCode, syscall: x.syscall, port, secure, ms: Date.now() - trace.t0, steps: trace.steps }));
     if (db && inquiryId) {
       await db(`contact_inquiries?id=eq.${inquiryId}`, { method: "PATCH", body: JSON.stringify({ status: "failed", error: `${err.code ?? ""} ${err.responseCode ?? ""}`.trim().slice(0, 200) }) });
     }
     return json({ ok: false, message: "메일 서버 오류로 문의를 전송하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 502);
   }
 
+  console.log("contact: sendMail ok", JSON.stringify({ build: BUILD_TAG, port, secure, ms: Date.now() - trace.t0 }));
   if (db && inquiryId) await db(`contact_inquiries?id=eq.${inquiryId}`, { method: "PATCH", body: JSON.stringify({ status: "sent" }) });
   return json({ ok: true, message: "문의가 전송되었습니다." });
 };
