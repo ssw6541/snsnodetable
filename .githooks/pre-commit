@@ -1,0 +1,39 @@
+#!/bin/sh
+# Pre-commit secret scan (SNS-SEC-01). Blocks the commit if staged changes contain
+# credentials or env files. Prints file names / rule names only — never the matched value.
+# Enable once per clone:  git config core.hooksPath .githooks
+# Bypassing with --no-verify is NOT allowed for this repository.
+
+fail=0
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+# 1) Files that must never be committed
+for f in $staged; do
+  case "$f" in
+    .env|.env.*|*/.env|*/.env.*|.dev.vars|*/.dev.vars|*.pem|*.key|*.p12|.wrangler/*|out/*|.next/*|.content/*)
+      echo "[secret-scan] blocked file: $f"; fail=1 ;;
+  esac
+done
+
+# 2) Credential patterns in added lines
+check() {
+  rule=$1; pattern=$2
+  hits=$(git diff --cached -U0 --diff-filter=ACMR -- . ':!.githooks/pre-commit' \
+    | awk -v pat="$pattern" '/^\+\+\+ b\//{file=substr($0,7)} /^\+[^+]/{ if ($0 ~ pat) print file }' | sort -u)
+  if [ -n "$hits" ]; then
+    for h in $hits; do echo "[secret-scan] $rule in: $h"; done
+    fail=1
+  fi
+}
+check "JWT"                'eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}'
+check "Supabase secret key" 'sb_secret_[A-Za-z0-9_-]{10,}'
+check "Cloudflare deploy hook" 'deploy_hooks/[A-Za-z0-9-]{10,}'
+check "DB URL with password" 'postgres(ql)?://[^ :@"]+:[^ @"]+@'
+check "Private key"        'BEGIN [A-Z ]*PRIVATE KEY'
+check "Secret assignment"  '(SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|SMTP_PASS|SMTP_USER|CLOUDFLARE_DEPLOY_HOOK_URL|CLOUDFLARE_API_TOKEN|SUPABASE_DB_PASSWORD|SUPABASE_JWT_SECRET|ADMIN_PASSWORD|LOCAL_ADMIN_PASSWORD)[ ]*[=:][ ]*["\x27]?[A-Za-z0-9_./+-]{6,}'
+
+if [ $fail -ne 0 ]; then
+  echo "[secret-scan] Commit blocked. Remove the credential (use .dev.vars / Cloudflare Secrets) and re-stage."
+  exit 1
+fi
+exit 0

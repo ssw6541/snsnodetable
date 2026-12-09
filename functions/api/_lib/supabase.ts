@@ -4,9 +4,12 @@ import type { Env } from "./env";
 export function rest(env: Env, key: string, bearer = key) {
   const base = `${env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/+$/, "")}/rest/v1`;
   return async function call<T = unknown>(path: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; data: T | null; error: string | null }> {
+    // New sb_secret_/sb_publishable_ keys are not JWTs: send them on `apikey` only.
+    // A user access token (JWT) is still sent as Bearer. Legacy JWT keys keep the old behaviour.
+    const auth: Record<string, string> = bearer === key && key.startsWith("sb_") ? {} : { Authorization: `Bearer ${bearer}` };
     const res = await fetch(`${base}/${path}`, {
       ...init,
-      headers: { apikey: key, Authorization: `Bearer ${bearer}`, "Content-Type": "application/json", ...(init.headers ?? {}) },
+      headers: { apikey: key, ...auth, "Content-Type": "application/json", ...(init.headers ?? {}) },
     });
     const text = await res.text();
     let data: unknown = null;

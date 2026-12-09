@@ -11,3 +11,11 @@ next-env.d.ts
 *.tsbuildinfo
 .content/
 .env.example
+
+# SNS-SEC-01: never commit credentials
+*.pem
+*.key
+*.p12
+supabase/.temp/
+supabase/.branches/
+.env.secrets-backup
